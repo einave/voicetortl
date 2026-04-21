@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>עינב – הקלטה לטקסט</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f3f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 32px 16px 40px;
+      direction: rtl;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      letter-spacing: -0.3px;
+    }
+    .header p {
+      color: #888;
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Mode toggle */
+    .mode-toggle {
+      display: flex;
+      background: #f0eeeb;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 22px;
+      gap: 4px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 9px 0;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: #1a1a1a;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+    }
+
+    /* Record button */
+    .record-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .record-btn {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: none;
+      background: #222;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      position: relative;
+      outline: none;
+    }
+    .record-btn:hover { transform: scale(1.05); }
+    .record-btn.recording {
+      background: #e63946;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .record-btn svg { pointer-events: none; }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(230,57,70,0.4); }
+      50% { box-shadow: 0 0 0 14px rgba(230,57,70,0); }
+    }
+
+    .record-label {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #999;
+      font-weight: 500;
+    }
+    .record-label.active { color: #e63946; font-weight: 600; }
+
+    /* Interim text (live) */
+    .interim-box {
+      background: #faf9f7;
+      border: 1.5px dashed #ddd;
+      border-radius: 12px;
+      padding: 14px 16px;
+      min-height: 52px;
+      font-size: 0.95rem;
+      color: #aaa;
+      line-height: 1.6;
+      margin-bottom: 16px;
+      direction: rtl;
+      text-align: right;
+    }
+    .interim-box.has-text { color: #555; border-color: #bbb; }
+
+    /* Output text */
+    .output-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      border: 1.5px solid #e8e4df;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.97rem;
+      line-height: 1.7;
+      color: #1a1a1a;
+      resize: vertical;
+      min-height: 130px;
+      direction: rtl;
+      text-align: right;
+      font-family: inherit;
+      background: #fff;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    textarea:focus { border-color: #222; }
+    textarea::placeholder { color: #ccc; }
+
+    /* Style selector (for formatted mode) */
+    .style-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 0;
+    }
+    .style-row label {
+      font-size: 0.85rem;
+      color: #666;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    select {
+      flex: 1;
+      border: 1.5px solid #e8e4df;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      color: #1a1a1a;
+      background: #fff;
+      outline: none;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    select:focus { border-color: #222; }
+
+    /* Format button */
+    .format-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      background: #222;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .format-btn:hover { background: #000; }
+    .format-btn:disabled { background: #ccc; cursor: default; }
+
+    /* Action buttons */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 11px 8px;
+      border-radius: 11px;
+      border: 1.5px solid #e8e4df;
+      background: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #333;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .action-btn:hover { background: #f5f3f0; border-color: #ccc; }
+    .action-btn.danger { color: #e63946; border-color: #fce0e2; }
+    .action-btn.danger:hover { background: #fff5f5; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a1a;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Error */
+    .error-msg {
+      background: #fff5f5;
+      border: 1.5px solid #fce0e2;
+      color: #c0392b;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .divider {
+      height: 1px;
+      background: #f0eeeb;
+      margin: 20px 0;
+    }
+
+    /* Formatted result */
+    .result-box {
+      background: #f9f8f6;
+      border: 1.5px solid #e8e4df;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 0.95rem;
+      line-height: 1.75;
+      color: #1a1a1a;
+      direction: rtl;
+      text-align: right;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .result-box.show { display: block; }
+    .result-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      display: none;
+    }
+    .result-label.show { display: block; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎙️ דיבור לטקסט</h1>
+  <p>מדברים, מקבלים טקסט מוכן לשליחה</p>
+</div>
+
+<div class="card">
+
+  <!-- Mode toggle -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeRaw" onclick="setMode('raw')">תמלול בלבד</button>
+    <button class="mode-btn" id="modeFormat" onclick="setMode('format')">ניסוח אוטומטי</button>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Record button -->
+  <div class="record-area">
+    <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+      <svg id="micIcon" width="34" height="34" viewBox="0 0 24 24" fill="none">
+        <rect x="9" y="2" width="6" height="12" rx="3" fill="white"/>
+        <path d="M5 10a7 7 0 0 0 14 0" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <line x1="12" y1="17" x2="12" y2="21" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <line x1="9" y1="21" x2="15" y2="21" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <svg id="stopIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" style="display:none">
+        <rect x="5" y="5" width="14" height="14" rx="3" fill="white"/>
+      </svg>
+    </button>
+    <div class="record-label" id="recordLabel">לחצי להתחיל הקלטה</div>
+  </div>
+
+  <!-- Live interim -->
+  <div class="interim-box" id="interimBox">מה שאת אומרת יופיע כאן בזמן אמת...</div>
+
+  <div class="divider"></div>
+
+  <!-- Transcript -->
+  <div class="output-label">תמלול</div>
+  <textarea id="transcriptArea" placeholder="הטקסט המתומלל יופיע כאן. ניתן לערוך ידנית לפני הניסוח."></textarea>
+
+  <!-- Format options (only in format mode) -->
+  <div id="formatSection" style="display:none">
+    <div class="style-row">
+      <label>סגנון:</label>
+      <select id="styleSelect">
+        <option value="story">סטורי אינסטגרם</option>
+        <option value="reel">כיתוב לריל</option>
+        <option value="whatsapp">הודעת וואטסאפ ללקוח</option>
+        <option value="post">פוסט מקצועי</option>
+        <option value="summary">סיכום עסקי תמציתי</option>
+      </select>
+    </div>
+
+    <button class="format-btn" id="formatBtn" onclick="formatText()">
+      <span id="formatBtnText">✨ נסחי את הטקסט</span>
+      <span id="formatSpinner" class="spinner" style="display:none"></span>
+    </button>
+  </div>
+
+  <!-- Formatted result -->
+  <div class="result-label" id="resultLabel">טקסט מנוסח</div>
+  <div class="result-box" id="resultBox"></div>
+
+  <!-- Actions -->
+  <div class="actions" id="actionsRow">
+    <button class="action-btn" onclick="copyText()">
+      📋 העתק
+    </button>
+    <button class="action-btn" onclick="shareText()">
+      📤 שתפי
+    </button>
+    <button class="action-btn danger" onclick="clearAll()">
+      🗑️ נקה
+    </button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let recognition = null;
+  let isRecording = false;
+  let finalTranscript = '';
+  let currentMode = 'raw';
+
+  // ── Init Speech Recognition ──────────────────────────────────────────
+  function initRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showError('הדפדפן שלך לא תומך בזיהוי קול. נסי Chrome או Safari.');
+      document.getElementById('recordBtn').disabled = true;
+      return null;
+    }
+    const r = new SR();
+    r.lang = 'he-IL';
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+
+    r.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) {
+          finalTranscript += t + ' ';
+        } else {
+          interim += t;
+        }
+      }
+      const interimBox = document.getElementById('interimBox');
+      interimBox.textContent = interim || finalTranscript;
+      if (interim || finalTranscript) interimBox.classList.add('has-text');
+      document.getElementById('transcriptArea').value = finalTranscript.trim();
+    };
+
+    r.onerror = (e) => {
+      const msgs = {
+        'not-allowed': 'לא אישרת גישה למיקרופון. אפשרי גישה בהגדרות הדפדפן.',
+        'no-speech': 'לא זיהיתי קול — נסי שוב.',
+        'network': 'בעיית רשת. בדקי חיבור אינטרנט.',
+        'aborted': ''
+      };
+      if (msgs[e.error]) showError(msgs[e.error]);
+      stopRecording();
+    };
+
+    r.onend = () => {
+      if (isRecording) {
+        // restart if still supposed to be recording
+        try { r.start(); } catch(err) { stopRecording(); }
+      }
+    };
+
+    return r;
+  }
+
+  // ── Record toggle ────────────────────────────────────────────────────
+  function toggleRecording() {
+    if (isRecording) { stopRecording(); }
+    else { startRecording(); }
+  }
+
+  function startRecording() {
+    hideError();
+    recognition = initRecognition();
+    if (!recognition) return;
+    finalTranscript = '';
+    isRecording = true;
+
+    try {
+      recognition.start();
+    } catch(e) {
+      showError('לא הצלחתי להפעיל את המיקרופון. בדקי הרשאות.');
+      isRecording = false;
+      return;
+    }
+
+    document.getElementById('recordBtn').classList.add('recording');
+    document.getElementById('recordLabel').textContent = '🔴 מקליטה... לחצי לעצור';
+    document.getElementById('recordLabel').classList.add('active');
+    document.getElementById('micIcon').style.display = 'none';
+    document.getElementById('stopIcon').style.display = 'block';
+
+    const ib = document.getElementById('interimBox');
+    ib.textContent = 'מאזינה...';
+    ib.classList.remove('has-text');
+  }
+
+  function stopRecording() {
+    isRecording = false;
+    if (recognition) {
+      try { recognition.stop(); } catch(e) {}
+      recognition = null;
+    }
+    document.getElementById('recordBtn').classList.remove('recording');
+    document.getElementById('recordLabel').textContent = 'לחצי להתחיל הקלטה';
+    document.getElementById('recordLabel').classList.remove('active');
+    document.getElementById('micIcon').style.display = 'block';
+    document.getElementById('stopIcon').style.display = 'none';
+
+    const transcript = document.getElementById('transcriptArea').value.trim();
+    const ib = document.getElementById('interimBox');
+    if (transcript) {
+      ib.textContent = '✅ הקלטה הסתיימה';
+      ib.classList.add('has-text');
+    } else {
+      ib.textContent = 'מה שאת אומרת יופיע כאן בזמן אמת...';
+      ib.classList.remove('has-text');
+    }
+  }
+
+  // ── Mode ─────────────────────────────────────────────────────────────
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('modeRaw').classList.toggle('active', mode === 'raw');
+    document.getElementById('modeFormat').classList.toggle('active', mode === 'format');
+    document.getElementById('formatSection').style.display = mode === 'format' ? 'block' : 'none';
+    // hide result if switching mode
+    document.getElementById('resultBox').classList.remove('show');
+    document.getElementById('resultLabel').classList.remove('show');
+  }
+
+  // ── Format via Claude API (Anthropic) ────────────────────────────────
+  async function formatText() {
+    const text = document.getElementById('transcriptArea').value.trim();
+    if (!text) { showError('אין טקסט לניסוח — הקליטי קודם!'); return; }
+
+    const style = document.getElementById('styleSelect').value;
+    const styleLabels = {
+      story: 'סטורי אינסטגרם קצר (עד 3 שקופיות), ישיר, בסגנון שיחה עם חברה, מסתיים בשאלה',
+      reel:  'כיתוב לריל — ✨ qqמשפט פותח חזק, תוכן ממצה, hashtags רלוונטיים בעברית',
+      whatsapp: 'הודעת וואטסאפ ישירה וחברותית ללקוח עסקי, ללא כותרות מיותרות',
+      post:  'פוסט לינקדאין/פייסבוק מקצועי, קצר, עם נקודה מרכזית אחת חזקה',
+      summary: 'סיכום עסקי תמציתי — 2-3 משפטים, עובדות בלבד, ללא רפרוף'
+    };
+
+    setFormatLoading(true);
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': getApiKey(),
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-calls': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 600,
+          messages: [{
+            role: 'user',
+            content: `את עינב — מנה"ח בוטיק, ישירה, צינית, מדברת כמו חברה. נסחי את הטקסט הבא כ${styleLabels[style]}:\n\n"${text}"\n\nחשוב: שמרי על הקול האישי שלה, ישיר, ללא פלצנות.`
+          }]
+        })
+      });
+
+      if (res.status === 401) {
+        showError('מפתח API לא תקין. לחצי על ⚙️ להגדיר מפתח Anthropic API.');
+        setFormatLoading(false);
+        showApiKeyPrompt();
+        return;
+      }
+
+      const data = await res.json();
+      const result = data.content?.[0]?.text || '';
+      document.getElementById('resultBox').textContent = result;
+      document.getElementById('resultBox').classList.add('show');
+      document.getElementById('resultLabel').classList.add('show');
+      showToast('✅ הטקסט מוכן!');
+    } catch(e) {
+      showError('שגיאה בחיבור לשרת הניסוח. בדקי חיבור אינטרנט.');
+    }
+
+    setFormatLoading(false);
+  }
+
+  function setFormatLoading(on) {
+    document.getElementById('formatBtn').disabled = on;
+    document.getElementById('formatBtnText').style.display = on ? 'none' : 'inline';
+    document.getElementById('formatSpinner').style.display = on ? 'inline-block' : 'none';
+  }
+
+  // ── API Key management ───────────────────────────────────────────────
+  function getApiKey() {
+    return sessionStorage.getItem('einav_api_key') || '';
+  }
+
+  function showApiKeyPrompt() {
+    const key = prompt('הכניסי Anthropic API key שלך (מתחיל ב-sk-ant-):\n\nניתן לקבל ב-console.anthropic.com');
+    if (key && key.startsWith('sk-')) {
+      sessionStorage.setItem('einav_api_key', key);
+      showToast('🔑 מפתח נשמר!');
+      hideError();
+    }
+  }
+
+  // ── Copy / Share / Clear ─────────────────────────────────────────────
+  function getActiveText() {
+    const result = document.getElementById('resultBox');
+    if (result.classList.contains('show') && result.textContent.trim()) {
+      return result.textContent.trim();
+    }
+    return document.getElementById('transcriptArea').value.trim();
+  }
+
+  async function copyText() {
+    const text = getActiveText();
+    if (!text) { showToast('אין טקסט להעתיק'); return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('📋 הועתק!');
+    } catch(e) {
+      // fallback
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('📋 הועתק!');
+    }
+  }
+
+  async function shareText() {
+    const text = getActiveText();
+    if (!text) { showToast('אין טקסט לשתף'); return; }
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+      } catch(e) {}
+    } else {
+      await copyText();
+      showToast('הועתק ללוח — הדבקי בוואטסאפ 📲');
+    }
+  }
+
+  function clearAll() {
+    finalTranscript = '';
+    document.getElementById('transcriptArea').value = '';
+    document.getElementById('interimBox').textContent = 'מה שאת אומרת יופיע כאן בזמן אמת...';
+    document.getElementById('interimBox').classList.remove('has-text');
+    document.getElementById('resultBox').classList.remove('show');
+    document.getElementById('resultBox').textContent = '';
+    document.getElementById('resultLabel').classList.remove('show');
+    hideError();
+    if (isRecording) stopRecording();
+  }
+
+  // ── UI helpers ────────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function showError(msg) {
+    const e = document.getElementById('errorMsg');
+    e.textContent = msg;
+    e.classList.add('show');
+  }
+
+  function hideError() {
+    document.getElementById('errorMsg').classList.remove('show');
+  }
+
+  // ── Settings button ──────────────────────────────────────────────────
+  // Add a small settings icon for API key
+  const settingsBtn = document.createElement('button');
+  settingsBtn.innerHTML = '⚙️ API Key';
+  settingsBtn.style.cssText = `
+    position: fixed; top: 14px; left: 14px;
+    background: #fff; border: 1.5px solid #e8e4df;
+    border-radius: 40px; padding: 6px 14px;
+    font-size: 0.8rem; color: #888; cursor: pointer;
+    font-family: inherit; font-weight: 600;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  `;
+  settingsBtn.onclick = showApiKeyPrompt;
+  document.body.appendChild(settingsBtn);
+
+  // Check if browser supports speech recognition on load
+  window.addEventListener('load', () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showError('⚠️ הדפדפן שלך לא תומך בזיהוי קול. השתמשי ב-Chrome (מחשב או אנדרואיד) או Safari (אייפון).');
+    }
+  });
+</script>
+</body>
+</html>
